@@ -231,7 +231,6 @@ bool VoronoiPlanner::makePlan(const geometry_msgs::PoseStamped& start, const geo
     }
     worldToMap(wx, wy, start_x, start_y);
 
-
     wx = goal.pose.position.x;
     wy = goal.pose.position.y;
 
@@ -242,7 +241,6 @@ bool VoronoiPlanner::makePlan(const geometry_msgs::PoseStamped& start, const geo
     }
     worldToMap(wx, wy, goal_x, goal_y);
 
-
     //clear the starting cell within the costmap because we know it can't be an obstacle
     tf::Stamped<tf::Pose> start_pose;
     tf::poseStampedMsgToTF(start, start_pose);
@@ -252,24 +250,19 @@ bool VoronoiPlanner::makePlan(const geometry_msgs::PoseStamped& start, const geo
 
     outlineMap(costmap_->getCharMap(), nx, ny, costmap_2d::LETHAL_OBSTACLE);
 
-
-
-
-
     bool **map=NULL;
     int sizeX, sizeY;
 
+    // sizeX == nx; sizeY == ny
     sizeX = costmap_->getSizeInCellsX();
     sizeY = costmap_->getSizeInCellsY();
 
-
     map = new bool*[sizeX];
 
-//    ROS_INFO("Map size is %d %d", sizeX, sizeY);
+    ROS_INFO("Map size is %d %d", sizeX, sizeY);
 
     ros::Time t = ros::Time::now();
     ros::Time t_b = ros::Time::now();
-
 
     for (int x=0; x<sizeX; x++) {
         (map)[x] = new bool[sizeY];
@@ -279,18 +272,20 @@ bool VoronoiPlanner::makePlan(const geometry_msgs::PoseStamped& start, const geo
         for (int x=0; x<sizeX; x++) {
             unsigned char c = costmap_->getCost(x,y);
 
-            if ( c == costmap_2d::FREE_SPACE || c == costmap_2d::NO_INFORMATION )
+            // if ( c == costmap_2d::FREE_SPACE || c == costmap_2d::NO_INFORMATION )
+            //     (map)[x][y] = false; // cell is free
+            // else (map)[x][y] = true; // cell is occupied
+
+            if (c != costmap_2d::LETHAL_OBSTACLE and c != costmap_2d::INSCRIBED_INFLATED_OBSTACLE)
                 (map)[x][y] = false; // cell is free
-            else (map)[x][y] = true;// cell is occupied
+            else (map)[x][y] = true; // cell is occupied (occupied and unknown cells)
         }
     }
 
     ROS_INFO("Time (for map convert): %f sec", (ros::Time::now() - t).toSec());
     t = ros::Time::now();
 
-
     bool doPrune = true;
-
 
     // initialize voronoi object it with the map
 
@@ -299,30 +294,21 @@ bool VoronoiPlanner::makePlan(const geometry_msgs::PoseStamped& start, const geo
     ROS_INFO("Time (for initializeMap): %f sec", (ros::Time::now() - t).toSec());
     t = ros::Time::now();
 
-
-
     ROS_INFO("voronoi.update");
     voronoi_.update(); // update distance map and Voronoi diagram
     ROS_INFO("Time (for update): %f sec", (ros::Time::now() - t).toSec());
     t = ros::Time::now();
-
-
 
     ROS_INFO("voronoi.prune");
     if (doPrune) voronoi_.prune();  // prune the Voronoi
     ROS_INFO("Time (for prune): %f sec", (ros::Time::now() - t).toSec());
     t = ros::Time::now();
 
-
-
-//    ROS_INFO("voronoi.visualize");
-//    voronoi_.visualize("/tmp/initial.ppm");
-//    ROS_INFO("Time (for visualize): %f sec", (ros::Time::now() - t).toSec());
-
+    // ROS_INFO("voronoi.visualize");
+    // voronoi_.visualize("/tmp/initial.ppm");
+    // ROS_INFO("Time (for visualize): %f sec", (ros::Time::now() - t).toSec());
 
     std::cerr << "Generated initial frame.\n";
-
-
 
     std::vector<std::pair<float, float> > path1;
     std::vector<std::pair<float, float> > path2;
@@ -332,7 +318,6 @@ bool VoronoiPlanner::makePlan(const geometry_msgs::PoseStamped& start, const geo
 //    start_y = 100;
 //    goal_x = 300;
 //    goal_y = 330;
-
 
     std::cout << "start_x,start_y " << start_x <<
               " " << start_y << std::endl;
